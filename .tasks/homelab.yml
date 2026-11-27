@@ -86,15 +86,18 @@ tasks:
       echo "stop with: docker rm -f homelab-config-server"
 
   homelab:config:
-    desc: Render node-1's machine config (requires talos/secrets and talos/machine_config/node-1 already applied) to homelab/_generated/config.yaml
+    desc: 'Render one node''s machine config (requires talos/secrets and talos/machine_config already applied) to homelab/_generated/config.yaml. Usage: task homelab:config NODE=homelab-node-1'
+    preconditions:
+    - sh: test -n "{{.NODE}}"
+      msg: "NODE is required, e.g. NODE=homelab-node-1 - must match a key in env.hcl's `nodes` map"
     cmds:
     - mkdir -p "{{.GEN_DIR}}"
     - |
       set -euo pipefail
-      cd "{{.HOMELAB_DIR}}/talos/machine_config/node-1"
-      terragrunt output -raw machine_configuration > "{{.GEN_DIR}}/config.yaml"
+      cd "{{.HOMELAB_DIR}}/talos/machine_config"
+      terragrunt output -json machine_configuration | jq -er --arg node "{{.NODE}}" '.[$node] // error("no entry for " + $node + " in machine_configuration output - check the key against the nodes map in env.hcl")' > "{{.GEN_DIR}}/config.yaml"
       chmod 600 "{{.GEN_DIR}}/config.yaml"
-      echo "wrote {{.GEN_DIR}}/config.yaml (contains real cluster secrets - never commit this)"
+      echo "wrote {{.GEN_DIR}}/config.yaml for {{.NODE}} (contains real cluster secrets - never commit this)"
 
   homelab:flash:
     desc: 'dd an ISO (default homelab/_generated/boot.iso, override with IMG=) to a USB stick. Usage: task homelab:flash DEVICE=/dev/sdX [IMG=/path/to/other.iso]'

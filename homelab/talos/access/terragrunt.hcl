@@ -2,6 +2,14 @@ include "root" {
   path = find_in_parent_folders("root.hcl")
 }
 
+# !!! DO NOT `terragrunt apply` THIS UNIT AGAINST THE CURRENT ENV.HCL !!!
+# bootstrap_node currently resolves to homelab-node-1, a not-yet-racked new
+# box - talos_machine_bootstrap/talos_cluster_kubeconfig would try (and
+# fail, or worse hit whatever's actually at that placeholder IP) to
+# bootstrap etcd against a node that doesn't exist yet. Only apply once
+# that physical box is actually up and reachable, per the FTL-201 rebuild
+# sequence.
+#
 # Not Hetzner-specific - just sets cluster_name and generates the talos
 # provider - reused as-is.
 include "common" {
@@ -9,8 +17,10 @@ include "common" {
 }
 
 locals {
-  environment_vars = read_terragrunt_config(find_in_parent_folders("env.hcl"))
-  node_1_ip        = local.environment_vars.locals.node_1_ip
+  environment_vars  = read_terragrunt_config(find_in_parent_folders("env.hcl"))
+  nodes             = local.environment_vars.locals.nodes
+  bootstrap_node    = local.environment_vars.locals.bootstrap_node
+  bootstrap_node_ip = local.nodes[local.bootstrap_node].ip
 }
 
 dependency "secrets" {
@@ -73,7 +83,7 @@ terraform {
     commands = ["apply"]
     execute = ["bash", "-c", <<-EOT
       set -euo pipefail
-      host="https://${local.node_1_ip}:6443"
+      host="https://${local.bootstrap_node_ip}:6443"
       tf_bin=tofu
       command -v $tf_bin >/dev/null 2>&1 || tf_bin=terraform
       ca_file=$(mktemp)
@@ -100,16 +110,18 @@ terraform {
 
 inputs = {
   client_configuration = dependency.secrets.outputs.client_configuration
-  # Single node - it's simultaneously the only entry in `nodes` and the
-  # bootstrap target.
-  nodes          = [local.node_1_ip]
-  bootstrap_node = local.node_1_ip
+  # Every node's own IP, in talosctl-management-endpoint form - NOT the
+  # control_plane_vip (see env.hcl's comment: a VIP as the talosctl
+  # endpoint is a documented Talos anti-pattern, since it disappears along
+  # with whatever just broke, right when it's needed most for diagnosis).
+  nodes          = [for n in local.nodes : n.ip]
+  bootstrap_node = local.bootstrap_node_ip
   # Hetzner uses the cloud provider's server ID here so a VM replacement
   # (same IP, different underlying server) forces talos_machine_bootstrap/
   # talos_cluster_kubeconfig to re-run. There's no equivalent "replaced but
   # same IP" scenario for a physical box - a literal reinstall is a
   # deliberate, rare, manual event, not something to auto-detect. A
-  # constant is enough; bump it by hand if this node is ever wiped and
-  # reinstalled from scratch.
+  # constant is enough; bump it by hand if the bootstrap node is ever
+  # wiped and reinstalled from scratch.
   bootstrap_node_id = "homelab-node-1-v1"
 }

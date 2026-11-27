@@ -1,9 +1,11 @@
 # homelab
 
-Single-node bare-metal Talos cluster (UM890 Pro mini PC, 64GB RAM), reachable only over
-Tailscale, behind a dedicated WISP-mode router (not the shared home LAN) - no public Load
-Balancer, no cloud provider. See `apps/homelab/platform` in `infra/argo-apps` for the GitOps side
-(forked from `apps/hetzner-infra/platform`).
+Bare-metal Talos cluster (UM890 Pro mini PCs, 64GB RAM each), reachable only over Tailscale,
+behind a dedicated WISP-mode router (not the shared home LAN) - no public Load Balancer, no
+cloud provider. Every node is control-plane (see FTL-201) - a Talos VIP
+(`env.hcl`'s `control_plane_vip`) fronts the Kubernetes API instead of any one node's own
+address. See `apps/homelab/platform` in `infra/argo-apps` for the GitOps side (forked from
+`apps/hetzner-infra/platform`).
 
 Unlike `hetzner/`/`prod-0/`/`prod-1/`, there's no `hetzner/`-style resource layer here (network,
 firewall, load balancer, node servers) - the node is physical hardware you flash and plug in, not
@@ -14,10 +16,12 @@ static instead of DHCP+metadata-service-provided.
 
 ## Before you start
 
-Check `env.hcl`: `node_1_interface` is a placeholder (real name only known after first boot -
-`talosctl get links` once it's up). Also verify in the Tailscale admin console (Machines ->
-routes) that `pod_subnets`/`service_subnets` don't collide with oracle-prod-0/1 or anything else
-already advertised in the tailnet - flagged inline in `env.hcl` too.
+Check `env.hcl`'s `nodes` map: each entry's `interface` is a placeholder until that box's first
+boot (real name only known from `talosctl get links` once it's up), and `install_disk` must be
+verified via dmesg on that specific box too - never copied blind from another node. Also verify
+in the Tailscale admin console (Machines -> routes) that `pod_subnets`/`service_subnets` don't
+collide with oracle-prod-0/1 or anything else already advertised in the tailnet - flagged inline
+in `env.hcl` too.
 
 ## Why Terraform, if there's no cloud resource to create
 
@@ -25,16 +29,20 @@ Not for creating the node - for everything that happens *after* it exists:
 
 - `homelab/talos/secrets` - generates this cluster's root PKI (`talos_machine_secrets`). Doesn't
   need the node to exist at all; can be applied the moment this directory exists.
-- `homelab/talos/machine_config/node-1` - renders the full machine configuration YAML
-  (`data.talos_machine_configuration`, a pure data source, no live node needed either). This
-  output is what `homelab:config-server` serves over HTTP - see the bootstrap steps below.
+- `homelab/talos/machine_config` - renders the full machine configuration YAML for EVERY node in
+  `env.hcl`'s `nodes` map in one go (`data.talos_machine_configuration`, a pure data source, no
+  live node needed either - one `for_each` instance per map entry, keyed by node name). The
+  output is a map of rendered configs; `homelab:config NODE=<name>` pulls one out for
+  `homelab:config-server` to serve - see the bootstrap steps below.
 - `homelab/talos/access` - runs `talos_machine_bootstrap` (the one-time etcd init, same thing
-  `talosctl bootstrap` does) and `talos_cluster_kubeconfig` (fetches kubeconfig to
-  `./kubeconfig.yaml`). Needs the node already up and configured - satisfied by fetching its
-  config from the router at boot, not by Terraform itself.
-- `homelab/talos/apply_config/node-1` - re-applies config to an already-bootstrapped node
-  (version bumps, patch changes) via `talosctl apply-config`, reviewable through the same
-  git-plan/apply flow as every other change in this repo instead of a one-off manual command.
+  `talosctl bootstrap` does, targeted at `env.hcl`'s `bootstrap_node` key) and
+  `talos_cluster_kubeconfig` (fetches kubeconfig to `./kubeconfig.yaml`). Needs the bootstrap
+  node already up and configured - satisfied by fetching its config from the router at boot, not
+  by Terraform itself.
+- `homelab/talos/apply_config` - re-applies config to every already-bootstrapped node in the
+  `nodes` map (version bumps, patch changes) via `talosctl apply-config`, reviewable through the
+  same git-plan/apply flow as every other change in this repo instead of a one-off manual
+  command.
 
 `os_upgrade`/`kubernetes_upgrade` units (Hetzner has both) aren't set up yet - add them the same
 way `hetzner/talos/os_upgrade`/`kubernetes_upgrade` are structured once there's an actual Talos
@@ -46,8 +54,11 @@ or Kubernetes version bump to do. Not needed to get the node running.
 
    ```bash
    cd homelab/talos/secrets && terragrunt apply
-   cd ../machine_config/node-1 && terragrunt apply
+   cd ../machine_config && terragrunt apply
    ```
+
+   This renders a machine config for every node currently in `env.hcl`'s `nodes` map, not just
+   one - add an entry there first for whichever node you're bringing up.
 
 2. **Serve the rendered config over HTTP from your own machine**, via a small nginx container
    (`homelab/talos/config-server/Dockerfile`) - no router config, no USB partitioning, just a
@@ -81,9 +92,10 @@ or Kubernetes version bump to do. Not needed to get the node running.
 
 4. **Boot the node.** Plug in the USB stick, power on. It installs, fetches the config over HTTP
    from your machine, applies it, and comes up already configured with its static IP - no console
-   interaction needed beyond watching for the real NIC interface name on first boot (update
-   `env.hcl`'s `node_1_interface` placeholder from it, re-render, and re-flash if it doesn't match
-   what you guessed).
+   interaction needed beyond watching for the real NIC interface name (and the real NVMe device
+   path, via dmesg - don't assume it matches another node's) on first boot. Update that node's
+   entry in `env.hcl`'s `nodes` map from what you actually see, re-render (`homelab:config
+   NODE=<name>`), and re-flash if either guess was wrong.
 
 5. **Bootstrap etcd and fetch kubeconfig:**
 
@@ -138,13 +150,21 @@ or Kubernetes version bump to do. Not needed to get the node running.
    ExternalSecrets just sit unresolved and ArgoCD retries - same self-healing behavior Hetzner
    relies on, not something unique to homelab.
 
-## Adding node-2/3/4 later
+## Adding a node
 
-Copy the `node-1` pattern: a new `homelab/talos/machine_config/node-N` with its own
-hostname/IP/interface locals in `env.hcl`, a new `homelab/talos/apply_config/node-N`, and add the
-new node's IP to `access`'s `nodes` list (not `bootstrap_node` - that stays pointed at node-1,
-etcd only needs to be bootstrapped once). Each additional node needs its own rendered config
-served (re-run `homelab:config` for that node's module before `homelab:config-server`, or extend
-`config-server` to serve multiple files) and its own USB stick with its own `boot-iso-http` build
-(the config URL/path would need to be node-specific once there's more than one) - same process as
-steps 2-4 above, per node.
+Add one entry to `env.hcl`'s `nodes` map (hostname key, `ip`/`interface`/`install_disk`/`role`/
+`ram_gb`/kubelet+apiserver memory fields - copy the shape of an existing entry, never its
+`install_disk`/`interface` values blind, those are per-box). Nothing else in
+`homelab/talos/{machine_config,apply_config,access}` needs editing - `machine_config` and
+`apply_config` are single terragrunt units that render/apply every node in the map via
+`for_each`, and `access`'s `nodes`/`bootstrap_node` are derived from the same map. `bootstrap_node`
+in `env.hcl` stays pointed at whichever node etcd was first bootstrapped on - adding a node never
+moves it; etcd only needs bootstrapping once.
+
+Per-node manual steps still apply, same as the original bootstrap, just repeated for the new
+node: render its config (`homelab:config NODE=<name>`), serve it, build and flash its own USB
+stick (the config URL/path is node-specific once there's more than one node, so point
+`boot-iso-http`'s `CONFIG_URL` at that node's own rendered file), and boot it. Once it's up and
+reachable, `cd homelab/talos/apply_config && terragrunt apply` re-applies every node's current
+config (idempotent for the ones already up to date) so the new node picks up anything it missed
+by fetching an older config at boot.

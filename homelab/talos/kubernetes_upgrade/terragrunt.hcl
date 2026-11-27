@@ -15,7 +15,14 @@ locals {
   modules_url        = local.common_settings.locals.private_modules_base_url
   environment_vars   = read_terragrunt_config(find_in_parent_folders("env.hcl"))
   kubernetes_version = local.environment_vars.locals.kubernetes_version
-  node_1_ip          = local.environment_vars.locals.node_1_ip
+  # NOT yet redesigned onto the nodes map (talos/kubernetes_upgrade's own
+  # module still takes one node per call, not a map/for_each) - see FTL-201
+  # follow-up. This unit upgrades the CURRENT live single-node cluster
+  # (still running its own separate, already-applied config) while it's
+  # still in single-node mode, pre-rebuild - that's "homelab-node-3" in the
+  # rebuilt cluster's nodes map (env.hcl), NOT "homelab-node-1" (a
+  # not-yet-racked new box, see env.hcl's bootstrap-order comment).
+  node_1_ip = local.environment_vars.locals.nodes["homelab-node-3"].ip
 }
 
 dependency "secrets" {

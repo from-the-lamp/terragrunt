@@ -8,7 +8,13 @@
 # per-node, so each node's own terragrunt.hcl (homelab/talos/machine_config/
 # node-N) supplies its own config_patches instead of sharing one here.
 terraform {
-  source = "${local.modules_url}/talos/machine_configuration?tag=1.0.0"
+  # 2.0.0: nodes = map(object({machine_type, config_patches})) replaced the
+  # singular machine_type/config_patches inputs - one call now renders every
+  # homelab node's config, keyed by node name (see homelab/talos/machine_config).
+  # Not yet published under this tag - push infra/modules/modules/talos/
+  # machine_configuration and let CI publish 2.0.0 before the first real
+  # apply against this source.
+  source = "${local.modules_url}/talos/machine_configuration?tag=2.0.0"
 }
 
 locals {
@@ -30,7 +36,6 @@ EOF
 
 inputs = {
   cluster_name       = local.cluster_name
-  machine_type       = "controlplane"
   talos_version      = local.talos_version
   kubernetes_version = local.kubernetes_version
 }
