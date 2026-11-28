@@ -83,27 +83,20 @@ locals {
               enabled = true
             }
           }
-          # nodeID: key derived from this node's own hardware identity,
-          # decrypts automatically on every boot, no network/KMS
-          # dependency - protects against this disk being physically
-          # removed and read elsewhere, NOT against the whole machine being
-          # taken (see FTL-201 for the accepted threat model). FOLLOW-UP,
-          # not yet done: add a second keyslot with a static recovery key
-          # (store it in Vault/SOPS, never in this file) before this goes
-          # live in anger - without it, a hardware-UUID change (firmware or
-          # bootloader upgrade) permanently locks this node out of its own
-          # STATE partition with no recovery path.
-          systemDiskEncryption = {
-            state = {
-              keys = [
-                { slot = 0, nodeID = {} }
-              ]
-            }
-            ephemeral = {
-              keys = [
-                { slot = 0, nodeID = {} }
-              ]
-            }
+          # Disk encryption deliberately NOT configured (see FTL-201):
+          # nodeID only protects against this disk being physically removed
+          # and read elsewhere, not against the realistic threat on this
+          # stand (the whole mini PC taken) - and systemDiskEncryption can't
+          # be added later without a full wipe, so the decision is made
+          # once, here, rather than left half-configured.
+          #
+          # etcd is sensitive to clock skew between members (Raft lease/
+          # election timeouts) - Talos blocks kubelet/etcd startup until
+          # time is synced, but a fresh mini PC's CMOS battery can start
+          # with a large enough offset that this matters on first boot.
+          # Explicit, reliable server pool instead of Talos's own default.
+          time = {
+            servers = ["time.cloudflare.com", "pool.ntp.org"]
           }
         }
         cluster = {
