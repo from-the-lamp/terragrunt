@@ -119,6 +119,23 @@ locals {
           externalCloudProvider = {
             enabled = false
           }
+          # Cilium runs in ipam.mode: kubernetes here (not its own
+          # cluster-pool IPAM) - per-node podCIDR size is this flag, not a
+          # Cilium setting. Kubernetes' own default is a /24 (254 usable)
+          # per node regardless of the overall pod_subnets size, and this
+          # can't change after bootstrap without a full CIDR migration.
+          # /21 (2046 usable) matches kubelet's maxPods bump below - picked
+          # for headroom, not because this hardware (16 cores/64GB) can
+          # realistically run anywhere near that many real pods; the actual
+          # ceiling will be CPU/RAM/disk long before pod-IP exhaustion.
+          # pod_subnets (env.hcl) is a /16 - 3 nodes x /21 uses a small
+          # fraction of it either way, so there's no cost to this being
+          # generous.
+          controllerManager = {
+            extraArgs = {
+              "node-cidr-mask-size-ipv4" = "21"
+            }
+          }
         }
       }),
       yamlencode({
@@ -194,11 +211,14 @@ locals {
           # Same OOM-protection mechanism as Hetzner's
           # (_common/talos/machine_configuration.hcl). Default maxPods
           # (110) is Kubernetes' own tested/supported ceiling, not a hard
-          # limit - these nodes have plenty of headroom. The real ceiling
-          # is the Cilium cluster-pool /24 per-node podCIDR (254 usable
-          # IPs) - mask size can't change on an existing cluster, so 250 is
-          # the practical max without a full CIDR migration.
-          maxPods = 250
+          # limit. 500 matches the /21 node-cidr-mask-size-ipv4 above
+          # (2046 usable IPs per node) - picked for headroom against future
+          # pod growth, not because this hardware can realistically run
+          # that many real pods; CPU/RAM is the actual ceiling, not this
+          # number or the podCIDR size. Both this and the mask size are
+          # bootstrap-time decisions - can't change the mask without a
+          # full CIDR migration, so sized generously once, here.
+          maxPods = 500
           systemReserved = {
             cpu    = "250m"
             memory = "${n.kubelet_system_reserved_gi}Gi"
