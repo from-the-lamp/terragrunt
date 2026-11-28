@@ -129,11 +129,16 @@ locals {
           # installer image/tag (observed: a schematic unrelated to ours)
           # regardless of the talos_version input - that input only
           # affects which config schema/fields are valid to render, not
-          # this field. This schematic is amd-ucode + amdgpu (Radeon 780M
-          # iGPU kernel driver/firmware for Vulkan inference workloads) -
-          # must stay in sync with homelab/talos/os_upgrade's
-          # talos_schematic_id for the same node.
-          image = "factory.talos.dev/metal-installer/9c1d1b442d73f96dcd04e81463eb20000ab014062d22e1b083e1773336bc1dd5:${local.talos_version}"
+          # this field. schematic_id is PER-NODE (env.hcl's
+          # nodes[name].talos_schematic_id), not shared across the
+          # cluster - reusing one schematic across different CPU
+          # vendors/GPUs is a real, silent bug (confirmed community
+          # precedent: a mismatched node gets no microcode updates for its
+          # actual CPU, and a present GPU's driver never loads, with no
+          # error anywhere) - see env.hcl's comment on that field before
+          # assuming node-1/node-2 can keep node-3's value once their real
+          # hardware is known.
+          image = "factory.talos.dev/metal-installer/${n.talos_schematic_id}:${local.talos_version}"
         }
         provisioning = {
           diskSelector = {

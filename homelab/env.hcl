@@ -84,6 +84,19 @@ locals {
   # the same numbers are repeated per entry rather than derived from ram_gb
   # by a guessed formula. Re-derive by hand if a future node has
   # meaningfully different RAM.
+  #
+  # talos_schematic_id: per-node, NOT shared - confirmed via community
+  # precedent (github.com/nickdavies/homelab PR#435) that reusing one
+  # schematic across different CPU vendors/GPUs is a real, silent bug, not
+  # theoretical: a node gets no microcode updates for its ACTUAL cpu, and a
+  # present-but-unmatched GPU's driver never loads, with no error anywhere.
+  # homelab-node-3's ID below is confirmed correct for its real hardware
+  # (Ryzen + Radeon 780M, amd-ucode+amdgpu). homelab-node-1/-2 reuse it only
+  # as a placeholder - if those boxes turn out to be different hardware,
+  # re-derive their own schematic via a live factory.talos.dev POST for
+  # whatever extensions actually match them, same process already used for
+  # node-3 when amdgpu was added (see machine_config's install.image
+  # comment) - do NOT assume this ID is correct for different hardware.
   nodes = {
     "homelab-node-1" = {
       # PLACEHOLDER - fill in once this (new, not-yet-racked) box's real
@@ -91,9 +104,10 @@ locals {
       # rebuilt cluster - etcd is bootstrapped here first, before
       # homelab-node-2 joins and long before homelab-node-3 (the current
       # live box) is wiped and added.
-      ip                          = "192.168.8.12" # TODO: confirm - not yet assigned on the real LAN
-      interface                   = "enp2s0"       # TODO: verify via `talosctl get links` on this box's actual first boot
-      install_disk                = "/dev/nvme0n1" # TODO: VERIFY via dmesg on this box's actual first boot - do not assume
+      ip                          = "192.168.8.12"                                                     # TODO: confirm - not yet assigned on the real LAN
+      interface                   = "enp2s0"                                                           # TODO: verify via `talosctl get links` on this box's actual first boot
+      install_disk                = "/dev/nvme0n1"                                                     # TODO: VERIFY via dmesg on this box's actual first boot - do not assume
+      talos_schematic_id          = "9c1d1b442d73f96dcd04e81463eb20000ab014062d22e1b083e1773336bc1dd5" # TODO: re-derive if this box's CPU/GPU differs from node-3 - see note above
       role                        = "controlplane"
       ram_gb                      = 64
       kubelet_system_reserved_gi  = 1
@@ -104,9 +118,10 @@ locals {
     "homelab-node-2" = {
       # PLACEHOLDER - second new 1TB box, joins right after node-1 (don't
       # linger with only 2 control-plane members - see FTL-201).
-      ip                          = "192.168.8.13" # TODO: confirm - not yet assigned on the real LAN
-      interface                   = "enp2s0"       # TODO: verify via `talosctl get links` on this box's actual first boot
-      install_disk                = "/dev/nvme0n1" # TODO: VERIFY via dmesg on this box's actual first boot - do not assume
+      ip                          = "192.168.8.13"                                                     # TODO: confirm - not yet assigned on the real LAN
+      interface                   = "enp2s0"                                                           # TODO: verify via `talosctl get links` on this box's actual first boot
+      install_disk                = "/dev/nvme0n1"                                                     # TODO: VERIFY via dmesg on this box's actual first boot - do not assume
+      talos_schematic_id          = "9c1d1b442d73f96dcd04e81463eb20000ab014062d22e1b083e1773336bc1dd5" # TODO: re-derive if this box's CPU/GPU differs from node-3 - see note above
       role                        = "controlplane"
       ram_gb                      = 64
       kubelet_system_reserved_gi  = 1
@@ -126,8 +141,14 @@ locals {
       # Realtek 2.5GbE NICs (enp2s0, enp3s0), not one - using enp2s0 as
       # primary. Switch to enp3s0 here (and re-render config.yaml) if the
       # other physical port ends up being the one actually cabled.
-      interface                   = "enp2s0"
-      install_disk                = "/dev/nvme0n1"
+      interface    = "enp2s0"
+      install_disk = "/dev/nvme0n1"
+      # amd-ucode + amdgpu (Ryzen CPU, Radeon 780M iGPU for Vulkan/RADV
+      # inference) - re-derived via a live factory.talos.dev POST
+      # (2026-11-16) when amdgpu was added to talos_extensions above. Must
+      # stay in sync with os_upgrade/node-1's talos_schematic_id for this
+      # same physical box.
+      talos_schematic_id          = "9c1d1b442d73f96dcd04e81463eb20000ab014062d22e1b083e1773336bc1dd5"
       role                        = "controlplane"
       ram_gb                      = 64 # disk upgraded to 2TB as part of the rebuild (FTL-201/FTL-230) - this node ends up hosting Immich's library.
       kubelet_system_reserved_gi  = 1

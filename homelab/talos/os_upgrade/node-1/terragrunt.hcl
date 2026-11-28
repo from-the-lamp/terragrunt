@@ -1,10 +1,11 @@
 # Not wired through _common/talos/os_upgrade.hcl - that file hardcodes
 # dependency "secrets" at hetzner/talos/secrets and the cloud
 # `installer` image path. Homelab is bare-metal (`metal-installer` path,
-# same convention as homelab/talos/machine_config/node-1) and its
-# schematic is static - reuse the already-confirmed-working schematic ID
-# directly instead of re-deriving it on every plan/apply. Self-contained,
-# same pattern as the other homelab/talos/* units.
+# same convention as homelab/talos/machine_config) and its schematic is
+# static - reuse the already-confirmed-working schematic ID (read from
+# env.hcl's nodes map, the single source of truth - not a second
+# hardcoded copy) instead of re-deriving it on every plan/apply.
+# Self-contained, same pattern as the other homelab/talos/* units.
 include "root" {
   path = find_in_parent_folders("root.hcl")
 }
@@ -26,13 +27,13 @@ locals {
   # rebuilt cluster's nodes map (env.hcl), NOT "homelab-node-1" (a
   # not-yet-racked new box, see env.hcl's bootstrap-order comment).
   node_1_ip = local.environment_vars.locals.nodes["homelab-node-3"].ip
-  # Content-addressable hash of the amd-ucode + amdgpu customization -
-  # stable across every Talos version. Re-derived (2026-11-16) via a live
-  # factory.talos.dev POST when amdgpu was added to env.hcl's
-  # talos_extensions, matching homelab/talos/machine_config/node-1's
-  # install.image. Re-derive again via the same POST only if
+  # Read from env.hcl's nodes["homelab-node-3"] - the single source of
+  # truth for this box's schematic (amd-ucode + amdgpu, Ryzen + Radeon
+  # 780M), matching homelab/talos/machine_config's install.image for the
+  # same node. Re-derive via a live factory.talos.dev POST (same process
+  # used when amdgpu was added) and update it in env.hcl, not here, if
   # talos_extensions ever changes further.
-  talos_schematic_id = "9c1d1b442d73f96dcd04e81463eb20000ab014062d22e1b083e1773336bc1dd5"
+  talos_schematic_id = local.environment_vars.locals.nodes["homelab-node-3"].talos_schematic_id
 }
 
 dependency "secrets" {
