@@ -23,9 +23,4 @@ inputs = {
   url               = "https://gitlab-webhook.from-the-lamp.com/webhook/gitlab"
   vault_secret_path = "gitlab"
   vault_property    = "from-the-lamp.webhook_secret"
-  # Renovate opens patch/minor/major dependency MRs on this repo; major
-  # bumps need a human merge decision, so ingest-gitlab also reacts to
-  # Merge Request events here (not just Pipeline events) to kick off the
-  # advisory review path for those.
-  merge_requests_events = true
 }
