@@ -6,12 +6,16 @@ include "common" {
   path = "${get_repo_root()}/_common/litellm/virtual_key.hcl"
 }
 
+# Break-glass only as of 2026-12-03 - no live Workspace/TaskSpawner/processor
+# wiring references kelos_api_key any more, each flow now has its own
+# dedicated key (kelos-oneuptime-incident-key, kelos-renovate-major-review-
+# key, kelos-slack-mr-chatops-key, kelos-processor-key), each with its own
+# max_budget/tpm_limit/rpm_limit instead of this key's deliberate lack of
+# any. Kept around (still unrestricted, still no budget) only as a manual
+# fallback credential if every per-flow key needs bypassing at once - not a
+# pattern to copy for a new consumer or a new Kelos flow.
 inputs = {
   key_alias         = "kelos"
   vault_secret_path = "litellm"
   vault_property    = "kelos_api_key"
-  # No budget, unlike this module's other callers - this key is shared by
-  # every Kelos agent in the cluster (taskspawner-alertmanager.yaml:156-160
-  # explains why a litellm-level cap was deliberately never put on
-  # kelos-openai-key: it would throttle all of them, not just one flow).
 }
