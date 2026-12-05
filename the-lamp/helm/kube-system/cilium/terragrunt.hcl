@@ -9,6 +9,7 @@ include "common" {
 inputs = {
   helm_chart_name    = "lamp-cilium"
   helm_chart_version = "0.1.4"
+  helm_force_update  = false
   helm_values = [
     yamlencode({
       cilium = {
@@ -20,6 +21,11 @@ inputs = {
           hostNamespaceOnly = true
         }
         operator = {
+          prometheus = {
+            serviceMonitor = {
+              enabled = true
+            }
+          }
           resources = {
             requests = {
               cpu    = "10m"
@@ -32,6 +38,9 @@ inputs = {
         }
         prometheus = {
           enabled = true
+          serviceMonitor = {
+            enabled = true
+          }
         }
         hubble = {
           tls = {
@@ -41,6 +50,9 @@ inputs = {
           }
           metrics = {
             enabled = ["dns", "drop", "tcp", "flow", "icmp", "http", "port-distribution"]
+            serviceMonitor = {
+              enabled = true
+            }
           }
           export = {
             static = {
