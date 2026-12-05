@@ -55,7 +55,7 @@ inputs = {
       # coredns-internal-domain.yaml's in-cluster forward target.
       domain = "from-the-lamp.work"
       nameservers = [
-        { address = "172.25.80.94", use_with_exit_node = true },
+        { address = "172.27.80.94", use_with_exit_node = true },
       ]
     },
   ]
