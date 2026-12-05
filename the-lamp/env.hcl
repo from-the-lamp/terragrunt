@@ -43,6 +43,19 @@ locals {
       apiserver_request_memory_gi = 4
       apiserver_limit_memory_gi   = 8
     }
+    "the-lamp-node-3" = {
+      ip                          = "192.168.8.11"
+      interface                   = "enp2s0"
+      install_disk                = "/dev/nvme0n1"
+      ephemeral_size              = "150GiB"
+      talos_schematic_id          = "4b82055dec8c9571600a4ceeebddbe33b8ca9ec9a9aaefa64853b2bab3b76993"
+      role                        = "controlplane"
+      ram_gb                      = 64
+      kubelet_system_reserved_gi  = 1
+      kubelet_kube_reserved_gi    = 1
+      apiserver_request_memory_gi = 4
+      apiserver_limit_memory_gi   = 8
+    }
   }
 
   bootstrap_node = "the-lamp-node-1"
