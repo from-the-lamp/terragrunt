@@ -18,7 +18,7 @@ locals {
 
   nodes = {
     "the-lamp-node-1" = {
-      ip                          = "192.168.8.12"
+      ip                          = "192.168.8.11"
       interface                   = "enp2s0"
       install_disk                = "/dev/nvme0n1"
       ephemeral_size              = "150GiB"
@@ -31,7 +31,7 @@ locals {
       apiserver_limit_memory_gi   = 8
     }
     "the-lamp-node-2" = {
-      ip                          = "192.168.8.13"
+      ip                          = "192.168.8.12"
       interface                   = "enp2s0"
       install_disk                = "/dev/nvme0n1"
       ephemeral_size              = "150GiB"
@@ -44,7 +44,7 @@ locals {
       apiserver_limit_memory_gi   = 8
     }
     "the-lamp-node-3" = {
-      ip                          = "192.168.8.11"
+      ip                          = "192.168.8.13"
       interface                   = "enp2s0"
       install_disk                = "/dev/nvme0n1"
       ephemeral_size              = "150GiB"
