@@ -26,7 +26,7 @@ inputs = {
     # subnet-router hostNode (apps/homelab/platform/tailscale) - the latter
     # was already referencing this tag before it was ever declared here.
     "tag:k8s-operator-homelab" = ["autogroup:admin"]
-    "tag:k8s-proxy-homelab"    = ["autogroup:admin"]
+    "tag:k8s-proxy-homelab"    = ["autogroup:admin", "tag:k8s-operator-homelab"]
     # Dedicated identity for ArgoCD's own connection to prod-0/prod-1's
     # Tailscale API server proxy - ownership-chain minting, same mechanism
     # as Tailscale's own docs example ("tag:k8s": ["tag:k8s-operator"]).
@@ -112,6 +112,7 @@ inputs = {
     # manual approval in the admin console, blocking Tailscale reachability
     # to homelab entirely (including the relocated ArgoCD's own UI).
     "172.25.0.0/16" = ["tag:k8s-proxy-homelab"]
+    "172.27.0.0/16" = ["tag:k8s-proxy-homelab"]
     # homelab's LAN subnet - same subnet-router, added so the node itself
     # (kube-apiserver/Talos API) is reachable over Tailscale, not just
     # in-cluster services.
@@ -237,7 +238,7 @@ inputs = {
       # status`, and DNS queries forwarded to its private-resolver
       # ClusterIP 172.25.80.94 timed out rather than SERVFAIL-ing).
       src = ["autogroup:member", "tag:node-exporter-ingress"]
-      dst = ["tag:k8s-proxy-homelab", "172.25.0.0/16", "192.168.8.0/24"]
+      dst = ["tag:k8s-proxy-homelab", "172.25.0.0/16", "172.27.0.0/16", "192.168.8.0/24"]
       ip  = ["*"]
     },
     {
