@@ -26,6 +26,8 @@ inputs = {
   secret_path = "gitlab"
   merge       = true
   data = {
-    "from-the-lamp.grafana-reader" = dependency.bot.outputs.token
+    "from-the-lamp" = {
+      "grafana-reader" = dependency.bot.outputs.token
+    }
   }
 }
