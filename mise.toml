@@ -7,7 +7,7 @@ kubectl = "1.37.1"
 # (even a newer one) silently fails some RPCs (get/logs/dmesg) against an
 # older Talos server while others (services) keep working, which reads as
 # random flakiness instead of a version mismatch.
-talosctl = "1.14.2"
+talosctl = "1.14.7"
 jq = "1.8.2"
 oras = "1.3.6"
 vault = "2.2.1"

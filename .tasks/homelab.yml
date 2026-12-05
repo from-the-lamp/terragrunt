@@ -3,10 +3,11 @@ version: '3'
 silent: true
 
 vars:
-  HOMELAB_DIR: "{{.ROOT_DIR}}/homelab"
-  GEN_DIR: "{{.ROOT_DIR}}/homelab/_generated"
+  ENV_NAME: '{{.ENV | default "homelab"}}'
+  HOMELAB_DIR: "{{.ROOT_DIR}}/{{.ENV_NAME}}"
+  GEN_DIR: "{{.ROOT_DIR}}/{{.ENV_NAME}}/_generated"
   TALOS_VERSION:
-    sh: grep -E '^[[:space:]]*talos_version[[:space:]]*=' "{{.ROOT_DIR}}/homelab/env.hcl" | sed -E 's/.*"(.*)".*/\1/'
+    sh: grep -E '^[[:space:]]*talos_version[[:space:]]*=' "{{.ROOT_DIR}}/{{.ENV_NAME}}/env.hcl" | sed -E 's/.*"(.*)".*/\1/'
   # env.hcl's own list syntax (["siderolabs/amd-ucode"]) is already valid
   # JSON - read it here instead of hardcoding below, so there's one source
   # of truth for which extensions get baked into the schematic (same reason
@@ -17,12 +18,24 @@ vars:
   # a GNU/PCRE extension BSD tools don't understand, silently matching
   # nothing.
   TALOS_EXTENSIONS_JSON:
-    sh: grep -E '^[[:space:]]*talos_extensions[[:space:]]*=' "{{.ROOT_DIR}}/homelab/env.hcl" | sed -E 's/.*=[[:space:]]*(\[.*\])[[:space:]]*$/\1/'
+    sh: grep -E '^[[:space:]]*talos_extensions[[:space:]]*=' "{{.ROOT_DIR}}/{{.ENV_NAME}}/env.hcl" | sed -E 's/.*=[[:space:]]*(\[.*\])[[:space:]]*$/\1/'
 
 tasks:
 
+  homelab:schematic:
+    desc: 'Register the installer Image Factory schematic (system extensions from env.hcl, no kernel args) and print its ID - must match talos_schematic_id in env.hcl. Usage: task homelab:schematic [ENV=homelab]'
+    cmds:
+    - |
+      set -euo pipefail
+      echo "registering installer schematic for {{.ENV_NAME}} with extensions {{.TALOS_EXTENSIONS_JSON}}" >&2
+      body=$(jq -n \
+        --argjson exts '{{.TALOS_EXTENSIONS_JSON}}' \
+        '{customization:{systemExtensions:{officialExtensions:$exts}}}')
+      curl -sS -X POST -H "Content-Type: application/json" -d "$body" \
+        https://factory.talos.dev/schematics | jq -r '.id'
+
   homelab:schematic-http:
-    desc: 'Register an Image Factory schematic with talos.config pointed at an explicit URL (e.g. a plain HTTP server on the operator''s own machine - see homelab:config-server). Usage: task homelab:schematic-http CONFIG_URL=http://<host>:<port>/config.yaml'
+    desc: 'Register an Image Factory schematic with talos.config pointed at an explicit URL (e.g. a plain HTTP server on the operator''s own machine - see homelab:config-server). Usage: task homelab:schematic-http CONFIG_URL=http://<host>:<port>/config.yaml [ENV=homelab]'
     cmds:
     - |
       set -euo pipefail
@@ -35,20 +48,20 @@ tasks:
         https://factory.talos.dev/schematics | jq -r '.id'
 
   homelab:boot-iso-http:
-    desc: 'Download a boot ISO with talos.config pointed at an explicit URL, to homelab/_generated/boot-http.iso - pair with homelab:flash (IMG override). Usage: task homelab:boot-iso-http CONFIG_URL=http://<host>:<port>/config.yaml'
+    desc: 'Download a boot ISO with talos.config pointed at an explicit URL, to <ENV>/_generated/boot-http.iso - pair with homelab:flash (IMG override). Usage: task homelab:boot-iso-http CONFIG_URL=http://<host>:<port>/config.yaml [ENV=homelab]'
     cmds:
     - mkdir -p "{{.GEN_DIR}}"
     - |
       set -euo pipefail
       test -n "{{.CONFIG_URL}}" || { echo "CONFIG_URL is required, e.g. CONFIG_URL=http://192.168.1.131:8000/config.yaml" >&2; exit 1; }
-      schematic=$(task homelab:schematic-http CONFIG_URL="{{.CONFIG_URL}}")
+      schematic=$(task homelab:schematic-http CONFIG_URL="{{.CONFIG_URL}}" ENV="{{.ENV_NAME}}")
       echo "schematic: $schematic (talos {{.TALOS_VERSION}}, config via {{.CONFIG_URL}})"
       curl -L --http1.1 --retry 3 --retry-delay 5 --progress-bar -o "{{.GEN_DIR}}/boot-http.iso" \
         "https://factory.talos.dev/image/${schematic}/{{.TALOS_VERSION}}/metal-amd64.iso"
       echo "wrote {{.GEN_DIR}}/boot-http.iso"
 
   homelab:config-server:
-    desc: 'Build and run an nginx container serving homelab/_generated (config.yaml) over HTTP, for the boot-iso-http path. Usage: task homelab:config-server [PORT=8000]'
+    desc: 'Build and run an nginx container serving <ENV>/_generated (config.yaml) over HTTP, for the boot-iso-http path. Usage: task homelab:config-server NODE=<node> [PORT=8000] [ENV=homelab]'
     deps: [homelab:config]
     vars:
       PORT: '{{.PORT | default "8000"}}'
@@ -86,7 +99,7 @@ tasks:
       echo "stop with: docker rm -f homelab-config-server"
 
   homelab:config:
-    desc: 'Render one node''s machine config (requires talos/secrets and talos/machine_config already applied) to homelab/_generated/config.yaml. Usage: task homelab:config NODE=homelab-node-1'
+    desc: 'Render one node''s machine config (requires talos/secrets and talos/machine_config already applied) to <ENV>/_generated/config.yaml. Usage: task homelab:config NODE=homelab-node-1 [ENV=homelab]'
     preconditions:
     - sh: test -n "{{.NODE}}"
       msg: "NODE is required, e.g. NODE=homelab-node-1 - must match a key in env.hcl's `nodes` map"
@@ -100,7 +113,7 @@ tasks:
       echo "wrote {{.GEN_DIR}}/config.yaml for {{.NODE}} (contains real cluster secrets - never commit this)"
 
   homelab:flash:
-    desc: 'dd an ISO (default homelab/_generated/boot.iso, override with IMG=) to a USB stick. Usage: task homelab:flash DEVICE=/dev/sdX [IMG=/path/to/other.iso]'
+    desc: 'dd an ISO (default <ENV>/_generated/boot.iso, override with IMG=) to a USB stick. Usage: task homelab:flash DEVICE=/dev/sdX [IMG=/path/to/other.iso] [ENV=homelab]'
     vars:
       # A task-local `vars:` entry always wins over a same-named CLI
       # variable in go-task - plain `IMG: "{{.GEN_DIR}}/boot.iso"` here

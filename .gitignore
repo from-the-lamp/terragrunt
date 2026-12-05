@@ -19,3 +19,4 @@ talosconfig.yaml.lock
 # (homelab/_generated/config.yaml, config.iso) and a multi-hundred-MB ISO,
 # neither belongs in a public repo.
 homelab/_generated/
+the-lamp/_generated/

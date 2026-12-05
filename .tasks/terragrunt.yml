@@ -130,6 +130,16 @@ tasks:
         test -n "{{.ADDRESS}}" && test -n "{{.ID}}" || { echo "ADDRESS and ID are both required, e.g. ADDRESS=gitlab_project.this ID=from-the-lamp/infra/helm-charts" >&2; exit 1; }
         terragrunt import "{{.ADDRESS}}" "{{.ID}}" --log-level {{.LOG_LEVEL}}
 
+  state:rm:
+    dir: $DIR
+    desc: 'Remove a resource from a single unit''s state without destroying it. Usage: DIR=<unit dir> ADDRESS=<resource address> task state:rm'
+    cmds:
+      - |
+        set -euo pipefail
+        test -n "{{.ADDRESS}}" || { echo "ADDRESS is required, e.g. ADDRESS=talos_machine_secrets.template" >&2; exit 1; }
+        echo -e "\033[36m==>\033[0m removing {{.ADDRESS}} from the state of $DIR - the resource itself is not destroyed"
+        terragrunt state rm "{{.ADDRESS}}" --log-level {{.LOG_LEVEL}}
+
   migrate-state:
     desc: Migrate state (usually required during project initialization)
     dir: $DIR
