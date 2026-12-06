@@ -3,11 +3,11 @@ include "root" {
 }
 
 include "common" {
-  path = "${get_repo_root()}/_common/tools/cloudinit_config.hcl"
+  path = "${get_repo_root()}/.common/tools/cloudinit_config.hcl"
 }
 
 locals {
-  environment_vars    = read_terragrunt_config(find_in_parent_folders("env.hcl"))
+  environment_vars    = read_terragrunt_config(find_in_parent_folders("cluster.hcl"))
   env                 = local.environment_vars.locals.environment
   oracle_profile_name = local.environment_vars.locals.oracle_profile_name
   common_settings     = read_terragrunt_config("${get_repo_root()}/root.hcl")
@@ -16,7 +16,7 @@ locals {
 }
 
 dependency "token" {
-  config_path                             = "${get_repo_root()}/${local.env}/oracle/k3s/token"
+  config_path                             = "${dirname(find_in_parent_folders("cluster.hcl"))}/oracle/k3s/token"
   mock_outputs_allowed_terraform_commands = ["apply", "plan", "validate", "output", "init", "destroy"]
   mock_outputs = {
     "password" = "fake-password"
@@ -24,7 +24,7 @@ dependency "token" {
 }
 
 dependency "master" {
-  config_path                             = "${get_repo_root()}/${local.env}/oracle/k3s/master/instance"
+  config_path                             = "${dirname(find_in_parent_folders("cluster.hcl"))}/oracle/k3s/master/instance"
   mock_outputs_allowed_terraform_commands = ["plan", "validate", "output", "init", "destroy"]
   mock_outputs = {
     private_ip = "10.0.1.99"
@@ -32,7 +32,7 @@ dependency "master" {
 }
 
 inputs = {
-  content = "${get_repo_root()}/_common/oracle/scripts/k3s.sh"
+  content = "${get_repo_root()}/.common/oracle/scripts/k3s.sh"
   vars = {
     compartment_ocid = local.compartment_ocid
     k3s_version      = local.k3s_cluster_version

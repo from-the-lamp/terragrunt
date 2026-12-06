@@ -37,8 +37,8 @@ includes:
   terragrunt:
     taskfile: .tasks/terragrunt.yml
     flatten: true
-  homelab:
-    taskfile: .tasks/homelab.yml
+  talos:
+    taskfile: .tasks/talos.yml
     flatten: true
   vault:
     taskfile: .tasks/vault.yml
@@ -53,7 +53,7 @@ tasks:
 
   test:changed-units:
     desc: Test changed-unit selection offline, without credentials or infrastructure access
-    cmd: python3 -B -m unittest discover -s tests -p 'test_changed_units.py'
+    cmd: python3 -B -m unittest discover -s .tests -p 'test_changed_units.py'
 
   auth:
     desc: Log in to the GitLab container registry that serves the oci:// module sources

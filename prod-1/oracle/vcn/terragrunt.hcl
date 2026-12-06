@@ -3,5 +3,5 @@ include "root" {
 }
 
 include "common" {
-  path = "${get_repo_root()}/_common/oracle/vcn.hcl"
+  path = "${get_repo_root()}/.common/oracle/vcn.hcl"
 }

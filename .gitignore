@@ -6,7 +6,7 @@ inventory
 .terragrunt-cache
 *generated*.tf
 .helmignore
-_modules
+.modules
 .tmp
 terraform.tfstate
 .DS_Store
@@ -15,8 +15,7 @@ kubeconfig.yaml.lock
 talosconfig.yaml
 talosconfig.yaml.lock
 .claude
-# Rendered boot media for the homelab node - contains real cluster secrets
-# (homelab/_generated/config.yaml, config.iso) and a multi-hundred-MB ISO,
+# Rendered boot media for a Talos node - contains real cluster secrets
+# (clusters/<cluster>/.generated/config.yaml, config.iso) and a multi-hundred-MB ISO,
 # neither belongs in a public repo.
-homelab/_generated/
-the-lamp/_generated/
+.generated/

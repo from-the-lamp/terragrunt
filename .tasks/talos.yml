@@ -1,0 +1,172 @@
+version: '3'
+
+silent: true
+
+vars:
+  CLUSTER_NAME: '{{.CLUSTER | default "the-lamp"}}'
+  CLUSTER_DIR: "{{.ROOT_DIR}}/clusters/{{.CLUSTER_NAME}}"
+  GEN_DIR: "{{.ROOT_DIR}}/clusters/{{.CLUSTER_NAME}}/.generated"
+  TALOS_VERSION:
+    sh: grep -E '^[[:space:]]*talos_version[[:space:]]*=' "{{.ROOT_DIR}}/clusters/{{.CLUSTER_NAME}}/cluster.hcl" | sed -E 's/.*"(.*)".*/\1/'
+  # cluster.hcl's own list syntax (["siderolabs/amd-ucode"]) is already valid
+  # JSON - read it here instead of hardcoding below, so there's one source
+  # of truth for which extensions get baked into the schematic (same reason
+  # TALOS_VERSION is read this way instead of duplicated).
+  # POSIX classes ([[:space:]]), not \s - this runs on macOS's BSD grep/sed
+  # too (per the README, boot-iso-http/flash/config-server run on the
+  # operator's own machine, not the GNU-coreutils devcontainer), and \s is
+  # a GNU/PCRE extension BSD tools don't understand, silently matching
+  # nothing.
+  TALOS_EXTENSIONS_JSON:
+    sh: grep -E '^[[:space:]]*talos_extensions[[:space:]]*=' "{{.ROOT_DIR}}/clusters/{{.CLUSTER_NAME}}/cluster.hcl" | sed -E 's/.*=[[:space:]]*(\[.*\])[[:space:]]*$/\1/'
+
+tasks:
+
+  talos:schematic:
+    desc: 'Register the installer Image Factory schematic (system extensions from cluster.hcl, no kernel args) and print its ID - must match talos_schematic_id in cluster.hcl. Usage: task talos:schematic [CLUSTER=the-lamp]'
+    cmds:
+    - |
+      set -euo pipefail
+      echo "registering installer schematic for {{.CLUSTER_NAME}} with extensions {{.TALOS_EXTENSIONS_JSON}}" >&2
+      body=$(jq -n \
+        --argjson exts '{{.TALOS_EXTENSIONS_JSON}}' \
+        '{customization:{systemExtensions:{officialExtensions:$exts}}}')
+      curl -sS -X POST -H "Content-Type: application/json" -d "$body" \
+        https://factory.talos.dev/schematics | jq -r '.id'
+
+  talos:schematic-http:
+    desc: 'Register an Image Factory schematic with talos.config pointed at an explicit URL (e.g. a plain HTTP server on the operator''s own machine - see talos:config-server). Usage: task talos:schematic-http CONFIG_URL=http://<host>:<port>/config.yaml [CLUSTER=the-lamp]'
+    cmds:
+    - |
+      set -euo pipefail
+      test -n "{{.CONFIG_URL}}" || { echo "CONFIG_URL is required, e.g. CONFIG_URL=http://192.168.1.131:8000/config.yaml" >&2; exit 1; }
+      body=$(jq -n \
+        --argjson exts '{{.TALOS_EXTENSIONS_JSON}}' \
+        --arg karg "talos.config={{.CONFIG_URL}}" \
+        '{customization:{extraKernelArgs:[$karg],systemExtensions:{officialExtensions:$exts}}}')
+      curl -sS -X POST -H "Content-Type: application/json" -d "$body" \
+        https://factory.talos.dev/schematics | jq -r '.id'
+
+  talos:boot-iso-http:
+    desc: 'Download a boot ISO with talos.config pointed at an explicit URL, to clusters/<CLUSTER>/.generated/boot-http.iso - pair with talos:flash (IMG override). Usage: task talos:boot-iso-http CONFIG_URL=http://<host>:<port>/config.yaml [CLUSTER=the-lamp]'
+    cmds:
+    - mkdir -p "{{.GEN_DIR}}"
+    - |
+      set -euo pipefail
+      test -n "{{.CONFIG_URL}}" || { echo "CONFIG_URL is required, e.g. CONFIG_URL=http://192.168.1.131:8000/config.yaml" >&2; exit 1; }
+      schematic=$(task talos:schematic-http CONFIG_URL="{{.CONFIG_URL}}" CLUSTER="{{.CLUSTER_NAME}}")
+      echo "schematic: $schematic (talos {{.TALOS_VERSION}}, config via {{.CONFIG_URL}})"
+      curl -L --http1.1 --retry 3 --retry-delay 5 --progress-bar -o "{{.GEN_DIR}}/boot-http.iso" \
+        "https://factory.talos.dev/image/${schematic}/{{.TALOS_VERSION}}/metal-amd64.iso"
+      echo "wrote {{.GEN_DIR}}/boot-http.iso"
+
+  talos:config-server:
+    desc: 'Build and run an nginx container serving clusters/<CLUSTER>/.generated (config.yaml) over HTTP, for the boot-iso-http path. Usage: task talos:config-server NODE=<node> [PORT=8000] [CLUSTER=the-lamp]'
+    deps: [talos:config]
+    vars:
+      PORT: '{{.PORT | default "8000"}}'
+    cmds:
+    - docker build -t talos-config-server "{{.CLUSTER_DIR}}/talos/config-server"
+    - docker rm -f talos-config-server >/dev/null 2>&1 || true
+    - |
+      set -euo pipefail
+      # Docker publishes to 0.0.0.0 by default (reachable from the LAN, not
+      # just this machine) and stock nginx:alpine listens on 0.0.0.0:80
+      # inside the container too - neither side needs extra config for
+      # this to be reachable from the node. What DOES need checking here
+      # (not assuming) is that the port actually answers at all, and
+      # printing the real LAN IP to use - 127.0.0.1 in CONFIG_URL would
+      # only work from this machine itself, not from the node.
+      docker run -d --name talos-config-server \
+        -p "{{.PORT}}:80" \
+        -v "{{.GEN_DIR}}:/usr/share/nginx/html:ro" \
+        talos-config-server >/dev/null
+      sleep 1
+      echo "--- local reachability check ---"
+      if curl -sf "http://127.0.0.1:{{.PORT}}/config.yaml" >/dev/null; then
+        echo "OK: http://127.0.0.1:{{.PORT}}/config.yaml"
+      else
+        echo "FAILED to reach the container locally - check 'docker logs talos-config-server'" >&2
+        exit 1
+      fi
+      echo "--- LAN IP (use this in CONFIG_URL, NOT 127.0.0.1 - the node reaches this over the network, not loopback) ---"
+      if [ "{{OS}}" = "darwin" ]; then
+        ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || echo "couldn't auto-detect - check System Settings -> Network for the active Wi-Fi interface"
+      else
+        hostname -I 2>/dev/null | awk '{print $1}' || echo "couldn't auto-detect - check 'ip addr'"
+      fi
+      echo "if the node still can't reach this: check macOS Firewall (System Settings -> Network -> Firewall) and whether the home router has client/AP isolation enabled"
+      echo "stop with: docker rm -f talos-config-server"
+
+  talos:config:
+    desc: 'Render one node''s machine config (requires talos/secrets and talos/machine-config already applied) to clusters/<CLUSTER>/.generated/config.yaml. Usage: task talos:config NODE=the-lamp-node-1 [CLUSTER=the-lamp]'
+    preconditions:
+    - sh: test -n "{{.NODE}}"
+      msg: "NODE is required, e.g. NODE=the-lamp-node-1 - must match a key in cluster.hcl's `nodes` map"
+    cmds:
+    - mkdir -p "{{.GEN_DIR}}"
+    - |
+      set -euo pipefail
+      cd "{{.CLUSTER_DIR}}/talos/machine-config"
+      terragrunt output -json machine_configuration | jq -er --arg node "{{.NODE}}" '.[$node] // error("no entry for " + $node + " in machine_configuration output - check the key against the nodes map in cluster.hcl")' > "{{.GEN_DIR}}/config.yaml"
+      chmod 600 "{{.GEN_DIR}}/config.yaml"
+      echo "wrote {{.GEN_DIR}}/config.yaml for {{.NODE}} (contains real cluster secrets - never commit this)"
+
+  talos:flash:
+    desc: 'dd an ISO (default clusters/<CLUSTER>/.generated/boot.iso, override with IMG=) to a USB stick. Usage: task talos:flash DEVICE=/dev/sdX [IMG=/path/to/other.iso] [CLUSTER=the-lamp]'
+    vars:
+      # A task-local `vars:` entry always wins over a same-named CLI
+      # variable in go-task - plain `IMG: "{{.GEN_DIR}}/boot.iso"` here
+      # silently ignored IMG=... passed on the command line. Referencing
+      # {{.IMG}} directly (never declaring it above) lets a CLI-provided
+      # value flow through untouched; `default` only supplies the fallback
+      # when nothing was passed in.
+      IMG_RESOLVED: '{{.IMG | default (printf "%s/boot.iso" .GEN_DIR)}}'
+    preconditions:
+    - sh: test -n "{{.DEVICE}}"
+      msg: "DEVICE is required, e.g. DEVICE=/dev/sdX (Linux) or DEVICE=/dev/rdiskN (macOS) - run lsblk/diskutil list first to find it"
+    - sh: test -f "{{.IMG_RESOLVED}}"
+      msg: "{{.IMG_RESOLVED}} doesn't exist yet - run `task talos:boot-iso-http CONFIG_URL=...` first, or pass IMG=/path/to/the/iso/you/meant"
+    cmds:
+    - |
+      set -euo pipefail
+      # Retyping the device path only catches fumble-fingers, not
+      # misreading which device is which in the lsblk table below - these
+      # two checks catch the cases that actually matter: writing over
+      # something currently mounted, or over the disk macOS/Linux itself
+      # booted from.
+      boot_disk=""
+      if command -v findmnt >/dev/null 2>&1; then
+        root_src=$(findmnt -no SOURCE / 2>/dev/null || true)
+        [ -n "$root_src" ] && boot_disk=$(lsblk -no PKNAME "$root_src" 2>/dev/null || true)
+      fi
+      if [ -n "$boot_disk" ] && [ "{{.DEVICE}}" = "/dev/$boot_disk" ]; then
+        echo "{{.DEVICE}} is this machine's own boot disk - refusing to touch it." >&2
+        exit 1
+      fi
+      # mount(8) always lists devices in their "buffered" form
+      # (/dev/diskNsM on macOS, never /dev/rdiskNsM) - matching {{.DEVICE}}
+      # literally misses every mounted partition when DEVICE was given as
+      # /dev/rdiskN, which is the form this task documents and macOS dd
+      # needs for speed. Strip the "r" and match the base device with an
+      # optional partition suffix (macOS "sN", Linux "N"/nvme "pN").
+      mount_base="{{.DEVICE}}"
+      if [ "{{OS}}" = "darwin" ]; then
+        mount_base=$(printf '%s' "$mount_base" | sed 's#^/dev/rdisk#/dev/disk#')
+      fi
+      if (mount 2>/dev/null | grep -qE "^${mount_base}(s?p?[0-9]+)?[[:space:]]"); then
+        echo "{{.DEVICE}} (or a partition on it) is currently mounted - unmount it first (e.g. \`diskutil unmountDisk ${mount_base}\` on macOS)." >&2
+        exit 1
+      fi
+      echo "About to overwrite {{.DEVICE}} entirely with {{.IMG_RESOLVED}}."
+      echo "--- current block devices ---"
+      (lsblk 2>/dev/null || diskutil list 2>/dev/null) | sed 's/^/  /'
+      echo "------------------------------"
+      read -r -p "Type the device path again to confirm ({{.DEVICE}}): " confirm
+      if [ "$confirm" != "{{.DEVICE}}" ]; then
+        echo "Confirmation didn't match - aborting, nothing written." >&2
+        exit 1
+      fi
+      sudo dd if="{{.IMG_RESOLVED}}" of="{{.DEVICE}}" bs=4M status=progress conv=fsync
+      sync
+      echo "done"

@@ -3,16 +3,16 @@ include "root" {
 }
 
 include "common" {
-  path = "${get_repo_root()}/_common/oracle/nsg.hcl"
+  path = "${get_repo_root()}/.common/oracle/nsg.hcl"
 }
 
 locals {
-  environment_vars = read_terragrunt_config(find_in_parent_folders("env.hcl"))
+  environment_vars = read_terragrunt_config(find_in_parent_folders("cluster.hcl"))
   env              = local.environment_vars.locals.environment
 }
 
 dependency "vcn" {
-  config_path                             = "${get_repo_root()}/${local.env}/oracle/vcn"
+  config_path                             = "${dirname(find_in_parent_folders("cluster.hcl"))}/oracle/vcn"
   mock_outputs_allowed_terraform_commands = ["plan", "validate", "output", "init", "destroy"]
   mock_outputs = {
     vcn_id = "fake-id"

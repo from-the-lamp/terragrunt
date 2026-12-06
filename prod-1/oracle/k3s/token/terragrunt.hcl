@@ -3,7 +3,7 @@ include "root" {
 }
 
 include "common" {
-  path = "${get_repo_root()}/_common/tools/random_password.hcl"
+  path = "${get_repo_root()}/.common/tools/random_password.hcl"
 }
 
 inputs = {

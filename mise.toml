@@ -3,7 +3,7 @@ task = "3.54.0"
 opentofu = "1.13.2"
 terragrunt = "1.2.1"
 kubectl = "1.37.1"
-# Keep in sync with homelab/env.hcl's talos_version — a mismatched talosctl
+# Keep in sync with clusters/the-lamp/cluster.hcl's talos_version — a mismatched talosctl
 # (even a newer one) silently fails some RPCs (get/logs/dmesg) against an
 # older Talos server while others (services) keep working, which reads as
 # random flakiness instead of a version mismatch.

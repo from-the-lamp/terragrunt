@@ -2,8 +2,8 @@
 """List the Terragrunt units affected by changed files, without evaluating HCL.
 
 Walk static HCL references transitively, including root.hcl, environment configs,
-and _common includes. Resolve find_in_parent_folders from each consuming unit so
-a shared _common file can read a different env.hcl in each environment. Arbitrary
+and .common includes. Resolve find_in_parent_folders from each consuming unit so
+a shared .common file can read a different cluster.hcl in each environment. Arbitrary
 computed paths are not supported.
 
 Usage:
@@ -18,7 +18,7 @@ import re
 import subprocess
 import sys
 
-SKIP_DIRS = {".git", ".terragrunt-cache", ".terraform", "_modules", "node_modules"}
+SKIP_DIRS = {".git", ".terragrunt-cache", ".terraform", ".modules", "node_modules"}
 # Preserve strings while removing comments (including inline and block comments).
 TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|//[^\n]*|\#[^\n]*|/\*[\s\S]*?\*/')
 REF = re.compile(r'"([^"\n]+\.hcl)"')
@@ -49,13 +49,13 @@ def config_refs(root, rel, unit, text, changed):
                 break
             parent = os.path.dirname(parent)
 
-    # The quoted filename in a parent lookup is not a relative path from _common.
+    # The quoted filename in a parent lookup is not a relative path from .common.
     text = PARENT_REF.sub("", text)
     for match in REF.finditer(text):
         ref = match.group(1)
         if ref.startswith(REPO_PREFIX):
             target = ref[len(REPO_PREFIX):]
-        elif ref.startswith("_common/"):
+        elif ref.startswith(".common/"):
             target = ref
         else:
             target = os.path.join(os.path.dirname(rel), ref)
@@ -78,7 +78,7 @@ def affected_units(root, changed):
             )
     units = sorted(
         os.path.dirname(f) for f in files
-        if os.path.basename(f) == "terragrunt.hcl" and not f.startswith("_common/")
+        if os.path.basename(f) == "terragrunt.hcl" and not f.startswith(".common/")
     )
 
     affected = []

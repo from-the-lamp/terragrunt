@@ -3,16 +3,16 @@ include "root" {
 }
 
 include "common" {
-  path = "${get_repo_root()}/_common/oracle/instance_local.hcl"
+  path = "${get_repo_root()}/.common/oracle/instance_local.hcl"
 }
 
 locals {
-  environment_vars = read_terragrunt_config(find_in_parent_folders("env.hcl"))
+  environment_vars = read_terragrunt_config(find_in_parent_folders("cluster.hcl"))
   env              = local.environment_vars.locals.environment
 }
 
 dependency "vcn" {
-  config_path                             = "${get_repo_root()}/${local.env}/oracle/vcn"
+  config_path                             = "${dirname(find_in_parent_folders("cluster.hcl"))}/oracle/vcn"
   mock_outputs_allowed_terraform_commands = ["plan", "validate", "output", "init", "destroy"]
   mock_outputs = {
     subnets_ids = { "k3s" = "fake-data" }
@@ -28,7 +28,7 @@ dependency "cloudinit_config" {
 }
 
 dependency "allow_ssh_from_all" {
-  config_path                             = "${get_repo_root()}/${local.env}/oracle/nsg/allow_ssh_from_all"
+  config_path                             = "${dirname(find_in_parent_folders("cluster.hcl"))}/oracle/nsg/allow_ssh_from_all"
   mock_outputs_allowed_terraform_commands = ["plan", "validate", "output", "init", "destroy"]
   mock_outputs = {
     id = "fake-id"
@@ -36,7 +36,7 @@ dependency "allow_ssh_from_all" {
 }
 
 dependency "allow_kube_api_from_all" {
-  config_path                             = "${get_repo_root()}/${local.env}/oracle/nsg/allow_kube_api_from_all"
+  config_path                             = "${dirname(find_in_parent_folders("cluster.hcl"))}/oracle/nsg/allow_kube_api_from_all"
   mock_outputs_allowed_terraform_commands = ["plan", "validate", "output", "init", "destroy"]
   mock_outputs = {
     id = "fake-id"
