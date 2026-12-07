@@ -5,7 +5,7 @@ locals {
   talos_version      = "v1.14.7"
   kubernetes_version = "1.37.3"
 
-  talos_extensions   = ["siderolabs/amd-ucode", "siderolabs/amdgpu", "siderolabs/realtek-firmware"]
+  talos_extensions   = ["siderolabs/amd-ucode", "siderolabs/amdgpu", "siderolabs/realtek-firmware", "siderolabs/iscsi-tools", "siderolabs/util-linux-tools"]
   talos_architecture = "x86"
 
   pod_subnets     = ["172.26.0.0/16"]
@@ -22,7 +22,7 @@ locals {
       interface                   = "enp2s0"
       install_disk                = "/dev/nvme0n1"
       ephemeral_size              = "150GiB"
-      talos_schematic_id          = "4b82055dec8c9571600a4ceeebddbe33b8ca9ec9a9aaefa64853b2bab3b76993"
+      talos_schematic_id          = "04ca2b904efab5acd5978378b143d810475cd37241e0d5485b6f13c19ddc6b65"
       role                        = "controlplane"
       ram_gb                      = 64
       kubelet_system_reserved_gi  = 1
@@ -35,7 +35,7 @@ locals {
       interface                   = "enp2s0"
       install_disk                = "/dev/nvme0n1"
       ephemeral_size              = "150GiB"
-      talos_schematic_id          = "4b82055dec8c9571600a4ceeebddbe33b8ca9ec9a9aaefa64853b2bab3b76993"
+      talos_schematic_id          = "04ca2b904efab5acd5978378b143d810475cd37241e0d5485b6f13c19ddc6b65"
       role                        = "controlplane"
       ram_gb                      = 64
       kubelet_system_reserved_gi  = 1
@@ -48,7 +48,7 @@ locals {
       interface                   = "enp2s0"
       install_disk                = "/dev/nvme0n1"
       ephemeral_size              = "150GiB"
-      talos_schematic_id          = "4b82055dec8c9571600a4ceeebddbe33b8ca9ec9a9aaefa64853b2bab3b76993"
+      talos_schematic_id          = "04ca2b904efab5acd5978378b143d810475cd37241e0d5485b6f13c19ddc6b65"
       role                        = "controlplane"
       ram_gb                      = 64
       kubelet_system_reserved_gi  = 1
