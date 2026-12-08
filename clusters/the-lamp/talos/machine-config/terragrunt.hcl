@@ -250,6 +250,19 @@ locals {
             memory = "${n.apiserver_limit_memory_gi}Gi"
           }
         }
+        # DefaultTolerationSeconds admission plugin flags - these belong to
+        # kube-apiserver, not kube-controller-manager (an earlier edit put
+        # them on KubeControllerManagerConfig, which crash-loops on
+        # "unknown flag"). Upstream default is 5m for both - on a 3-node
+        # cluster, losing one node leaves pods scheduled there unevicted
+        # (and their Services still routing to them) for the full 5 minutes
+        # before eviction. Lowered per FTL-261's prerequisites to 30s/45s,
+        # trading a slightly higher chance of evicting pods during a
+        # transient network blip for much faster failover.
+        extraArgs = {
+          "default-not-ready-toleration-seconds"   = "30"
+          "default-unreachable-toleration-seconds" = "45"
+        }
       }),
       # Talos disables anonymous kube-apiserver auth by default (CIS
       # hardening, since v1.1.0-beta.2) via the StructuredAuthenticationConfig
