@@ -12,9 +12,25 @@ dependency "external_secrets" {
   skip_outputs                            = true
 }
 
+dependency "signing_key" {
+  config_path                             = "${get_repo_root()}/clusters/the-lamp/helm/argocd/signing-key"
+  mock_outputs_allowed_terraform_commands = ["plan", "validate", "output", "init", "destroy"]
+  mock_outputs = {
+    signing_key = "fake"
+  }
+}
+
 inputs = {
   helm_chart_name    = "lamp-argocd"
   helm_chart_version = "0.0.7"
+  # Pins server.secretkey (the symmetric key argocd-server signs every JWT
+  # with - SSO sessions and local-account API tokens alike) so it survives
+  # a Secret regeneration. Applying this invalidates every currently-issued
+  # token/session, including services/argocd/mcp-reader-token's - that unit
+  # needs a re-apply right after this one goes live.
+  helm_set_sensitive = {
+    "argo-cd.configs.secret.extra.server\\.secretkey" = dependency.signing_key.outputs.signing_key
+  }
   helm_values = [
     yamlencode({
       defaultClusterName = "in-cluster"
