@@ -19,6 +19,12 @@ vault = "2.2.1"
 # from this exact version - the image uses apk's python3 instead.
 python = "3.14.4"
 
+[env]
+# So `terragrunt`/`tofu` run directly (not only through `task`, which has
+# its own `dotenv: [".env"]`) still see VAULT_ADDR/VAULT_TOKEN/
+# GITLAB_API_TOKEN/etc - requires mise's shell hook active in this dir.
+_.file = ".env"
+
 [hooks]
 postinstall = '''
 set -uo pipefail
