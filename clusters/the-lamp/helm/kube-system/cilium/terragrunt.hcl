@@ -49,7 +49,7 @@ inputs = {
             }
           }
           metrics = {
-            enabled = ["dns", "drop", "tcp", "flow", "icmp", "http", "port-distribution"]
+            enabled = ["dns", "drop:labelsContext=source_namespace,source_workload,destination_namespace,destination_workload", "tcp", "flow", "icmp", "http", "port-distribution"]
             serviceMonitor = {
               enabled = true
             }
