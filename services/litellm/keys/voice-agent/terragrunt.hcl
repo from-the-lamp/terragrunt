@@ -10,7 +10,7 @@ inputs = {
   key_alias         = "voice-agent"
   vault_secret_path = "litellm"
   vault_property    = "voice_agent_api_key"
-  models            = ["gemma-4-26b-a4b-it", "openai/gpt-oss-120b"]
+  models            = ["gemma-4-26b-a4b-it"]
   max_budget        = 20
   budget_duration   = "30d"
 }
