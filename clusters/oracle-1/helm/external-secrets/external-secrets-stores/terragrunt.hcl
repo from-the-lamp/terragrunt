@@ -34,7 +34,7 @@ dependency "external-secrets" {
 
 inputs = {
   helm_chart_name    = "lamp-external-secrets-stores"
-  helm_chart_version = "0.0.2"
+  helm_chart_version = "0.0.3"
   helm_set_sensitive = {
     "clusterStores[0].name"        = "oracle"
     "clusterStores[0].privateKey"  = base64encode(file(local.key_file))
