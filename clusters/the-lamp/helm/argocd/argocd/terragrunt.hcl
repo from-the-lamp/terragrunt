@@ -90,6 +90,7 @@ inputs = {
               g, from-the-lamp, role:admin
               p, role:grafana-reader, applications, get, */*, allow
               p, role:grafana-reader, projects, get, *, allow
+              p, role:grafana-reader, clusters, get, *, allow
               g, grafana-reader, role:grafana-reader
               p, role:argocd-mcp-reader, applications, get, */*, allow
               p, role:argocd-mcp-reader, applications/logs, get, */*, allow
