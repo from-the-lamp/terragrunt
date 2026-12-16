@@ -10,6 +10,6 @@ inputs = {
   key_alias         = "hindsight"
   vault_secret_path = "litellm"
   vault_property    = "hindsight_api_key"
-  max_budget        = 20
+  max_budget        = 40
   budget_duration   = "30d"
 }
