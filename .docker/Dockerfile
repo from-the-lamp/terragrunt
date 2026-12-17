@@ -1,4 +1,4 @@
-FROM alpine:3.24.4
+FROM alpine:3.25.1
 
 # python3 from apk, not mise: mise's python core plugin has no prebuilt
 # binary for musl, so on Alpine `mise install` falls back to compiling
