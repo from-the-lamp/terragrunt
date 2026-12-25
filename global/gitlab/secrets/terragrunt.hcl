@@ -54,6 +54,14 @@ dependency "monorepo" {
   }
 }
 
+dependency "testgame_godot" {
+  config_path                             = "../projects/testgame-godot/sa/developer"
+  mock_outputs_allowed_terraform_commands = ["plan", "validate", "output", "init", "destroy"]
+  mock_outputs = {
+    token = "fake-token-testgame-godot"
+  }
+}
+
 inputs = {
   path        = "platform"
   secret_path = "kelos/gitlab-bot-tokens"
@@ -64,5 +72,6 @@ inputs = {
     "terraform-modules" = dependency.terraform_modules.outputs.token
     "terragrunt"        = dependency.terragrunt.outputs.token
     "monorepo"          = dependency.monorepo.outputs.token
+    "testgame-godot"    = dependency.testgame_godot.outputs.token
   }
 }
