@@ -48,7 +48,8 @@ inputs = {
     # so homelab's existing operator OAuth client can mint it for the
     # dedicated ProxyGroup (apps/homelab/platform/tailscale) backing the
     # prod-0/1-k8s-operator-toolhive egress Services.
-    "tag:toolhive-egress" = ["tag:k8s-operator-homelab"]
+    "tag:toolhive-egress"        = ["tag:k8s-operator-homelab"]
+    "tag:toolhive-viewer-egress" = ["tag:k8s-operator-homelab"]
     # Oracle prod-0/1's vmagent (lamp-victoria-metrics-agent) pushing metrics
     # into homelab's vminsert over the tailnet - same egress/ingress shape as
     # tag:webhook-relay-{egress,ingress} just reversed in purpose, kept as its
@@ -181,6 +182,16 @@ inputs = {
       app = {
         "tailscale.com/cap/kubernetes" = [
           { impersonate = { groups = ["system:masters"] } }
+        ]
+      }
+    },
+    {
+      src = ["tag:toolhive-viewer-egress"]
+      dst = ["tag:k8s-operator-prod-0", "tag:k8s-operator-prod-1"]
+      ip  = ["443"]
+      app = {
+        "tailscale.com/cap/kubernetes" = [
+          { impersonate = { groups = ["toolhive-viewers"] } }
         ]
       }
     },
