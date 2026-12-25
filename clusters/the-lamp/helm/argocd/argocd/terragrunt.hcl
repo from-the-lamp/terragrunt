@@ -22,7 +22,8 @@ dependency "signing_key" {
 
 inputs = {
   helm_chart_name    = "lamp-argocd"
-  helm_chart_version = "0.0.7"
+  helm_chart_version = "0.0.9"
+  helm_force_update  = false
   # Pins server.secretkey (the symmetric key argocd-server signs every JWT
   # with - SSO sessions and local-account API tokens alike) so it survives
   # a Secret regeneration. Applying this invalidates every currently-issued
@@ -51,6 +52,20 @@ inputs = {
           key      = "argocd"
           property = "oauth_client_secret"
         }
+      }
+      accountTokens = {
+        accounts = [
+          {
+            name     = "argocd-mcp-reader"
+            key      = "argocd"
+            property = "mcp_reader_token_ids"
+          },
+          {
+            name     = "grafana-reader"
+            key      = "argocd"
+            property = "grafana_reader_token_ids"
+          },
+        ]
       }
       externalClusters = [
         {

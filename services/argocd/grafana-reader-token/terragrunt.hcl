@@ -6,7 +6,7 @@ locals {
   common_settings = read_terragrunt_config("${get_repo_root()}/root.hcl")
   modules_url     = local.common_settings.locals.private_modules_base_url
   module_dir      = "argocd/account_token"
-  module_version  = "0.1.0"
+  module_version  = "0.2.0"
 }
 
 terraform {
@@ -65,6 +65,5 @@ generate "kubeconfig" {
 }
 
 inputs = {
-  account        = "grafana-reader"
-  vault_property = "grafana_reader_token"
+  account = "grafana-reader"
 }
