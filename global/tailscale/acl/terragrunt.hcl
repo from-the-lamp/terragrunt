@@ -200,12 +200,12 @@ inputs = {
       # see that tag's tag_owners comment: macbook-djinn-1 still carries
       # it (Tailscale can't fully untag a device without reauthenticating
       # it), so it needs the same member-equivalent grants explicitly.
-      src = ["autogroup:admin", "autogroup:owner", "tag:node-exporter-ingress"]
+      src = ["autogroup:admin", "autogroup:owner", "innzvereva@gmail.com", "tag:node-exporter-ingress"]
       dst = ["tag:k8s-proxy-prod-1", "tag:exit"]
       ip  = ["*"]
     },
     {
-      src = ["autogroup:admin", "autogroup:owner", "tag:node-exporter-ingress"]
+      src = ["autogroup:admin", "autogroup:owner", "innzvereva@gmail.com", "tag:node-exporter-ingress"]
       dst = ["autogroup:internet"]
       ip  = ["*"]
       via = ["tag:exit"]
@@ -248,7 +248,7 @@ inputs = {
       # (confirmed live: the device didn't even appear in `tailscale
       # status`, and DNS queries forwarded to its private-resolver
       # ClusterIP 172.25.80.94 timed out rather than SERVFAIL-ing).
-      src = ["autogroup:admin", "autogroup:owner", "tag:node-exporter-ingress"]
+      src = ["autogroup:admin", "autogroup:owner", "innzvereva@gmail.com", "tag:node-exporter-ingress"]
       dst = ["tag:k8s-proxy-homelab", "172.25.0.0/16", "172.27.0.0/16", "192.168.8.0/24"]
       ip  = ["*"]
     },
@@ -310,7 +310,7 @@ inputs = {
       # device doesn't even appear in `tailscale status` for other tailnet
       # members, same symptom as the homelab subnet-router case elsewhere
       # in this file.
-      src = ["autogroup:admin", "autogroup:owner", "tag:node-exporter-ingress"]
+      src = ["autogroup:admin", "autogroup:owner", "innzvereva@gmail.com", "tag:node-exporter-ingress"]
       dst = ["tag:lmstudio-ingress"]
       ip  = ["8188"]
     },
