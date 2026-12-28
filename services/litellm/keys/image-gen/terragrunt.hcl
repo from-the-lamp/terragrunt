@@ -10,7 +10,7 @@ inputs = {
   key_alias         = "image-gen"
   vault_secret_path = "litellm"
   vault_property    = "image_gen_api_key"
-  models            = ["gemini-2.5-flash-image"]
+  models            = ["gpt-image-2"]
   max_budget        = 10
   budget_duration   = "30d"
 }
