@@ -76,6 +76,14 @@ inputs = {
     # automatically.
     "tag:lmstudio-egress"  = ["tag:k8s-operator-homelab"]
     "tag:lmstudio-ingress" = ["autogroup:admin"]
+    # windows-mcp (CursorTouch/Windows-MCP on the same Windows PC, Toolhive's
+    # windows MCPRemoteProxy) - its own pair for the same independently-
+    # auditable/revocable reasoning as lmstudio-egress/metrics-egress, kept
+    # separate given this server's desktop-control capability. Egress side
+    # owned by homelab's operator (mints it for the dedicated ProxyGroup,
+    # apps/homelab/platform/tailscale).
+    "tag:windows-mcp-egress" = ["tag:k8s-operator-homelab"]
+    "tag:comfyui-egress"     = ["tag:k8s-operator-homelab"]
     # vmagent (homelab) scraping metrics exporters on djinn's own tailnet
     # devices - windows_exporter on the Windows PC (tag:lmstudio-ingress,
     # already applied to that device for the grant above - a second grant
@@ -291,6 +299,21 @@ inputs = {
       src = ["tag:metrics-egress"]
       dst = ["tag:lmstudio-ingress"]
       ip  = ["9182"]
+    },
+    {
+      # windows-mcp's dedicated egress ProxyGroup reaching CursorTouch/
+      # Windows-MCP on the same Windows PC - same destination tag, its own
+      # src identity for independent revocability (same reasoning as
+      # lmstudio-egress vs metrics-egress above), separate given this
+      # server's desktop-control capability.
+      src = ["tag:windows-mcp-egress"]
+      dst = ["tag:lmstudio-ingress"]
+      ip  = ["8000"]
+    },
+    {
+      src = ["tag:comfyui-egress"]
+      dst = ["tag:lmstudio-ingress"]
+      ip  = ["8188"]
     },
     {
       # Same egress ProxyGroup reaching node_exporter on djinn's own
