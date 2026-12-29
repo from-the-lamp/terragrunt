@@ -82,8 +82,9 @@ inputs = {
     # separate given this server's desktop-control capability. Egress side
     # owned by homelab's operator (mints it for the dedicated ProxyGroup,
     # apps/homelab/platform/tailscale).
-    "tag:windows-mcp-egress" = ["tag:k8s-operator-homelab"]
-    "tag:comfyui-egress"     = ["tag:k8s-operator-homelab"]
+    "tag:windows-mcp-egress"  = ["tag:k8s-operator-homelab"]
+    "tag:comfyui-egress"      = ["tag:k8s-operator-homelab"]
+    "tag:assetfurnace-egress" = ["tag:k8s-operator-homelab"]
     # vmagent (homelab) scraping metrics exporters on djinn's own tailnet
     # devices - windows_exporter on the Windows PC (tag:lmstudio-ingress,
     # already applied to that device for the grant above - a second grant
@@ -316,6 +317,11 @@ inputs = {
       ip  = ["8188"]
     },
     {
+      src = ["tag:assetfurnace-egress"]
+      dst = ["tag:lmstudio-ingress"]
+      ip  = ["8779"]
+    },
+    {
       # Same egress ProxyGroup reaching node_exporter on djinn's own
       # daily-driver laptop - targeted by its tailnet IP, not a tag (see
       # tag_owners comment above: tagging this device instead would pull
@@ -335,7 +341,7 @@ inputs = {
       # in this file.
       src = ["autogroup:admin", "autogroup:owner", "innzvereva@gmail.com", "tag:node-exporter-ingress"]
       dst = ["tag:lmstudio-ingress"]
-      ip  = ["8188"]
+      ip  = ["8188", "8777"]
     },
     {
       # Guest (outside collaborator) scoped by user identity, not a device
