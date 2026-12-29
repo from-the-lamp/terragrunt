@@ -209,7 +209,7 @@ inputs = {
       # see that tag's tag_owners comment: macbook-djinn-1 still carries
       # it (Tailscale can't fully untag a device without reauthenticating
       # it), so it needs the same member-equivalent grants explicitly.
-      src = ["autogroup:admin", "autogroup:owner", "innzvereva@gmail.com", "tag:node-exporter-ingress"]
+      src = ["autogroup:admin", "autogroup:owner", "tag:node-exporter-ingress"]
       dst = ["tag:k8s-proxy-prod-1", "tag:exit"]
       ip  = ["*"]
     },
@@ -257,7 +257,7 @@ inputs = {
       # (confirmed live: the device didn't even appear in `tailscale
       # status`, and DNS queries forwarded to its private-resolver
       # ClusterIP 172.25.80.94 timed out rather than SERVFAIL-ing).
-      src = ["autogroup:admin", "autogroup:owner", "innzvereva@gmail.com", "tag:node-exporter-ingress"]
+      src = ["autogroup:admin", "autogroup:owner", "tag:node-exporter-ingress"]
       dst = ["tag:k8s-proxy-homelab", "172.25.0.0/16", "172.27.0.0/16", "192.168.8.0/24"]
       ip  = ["*"]
     },
@@ -339,20 +339,20 @@ inputs = {
       # device doesn't even appear in `tailscale status` for other tailnet
       # members, same symptom as the homelab subnet-router case elsewhere
       # in this file.
-      src = ["autogroup:admin", "autogroup:owner", "innzvereva@gmail.com", "tag:node-exporter-ingress"]
+      src = ["autogroup:admin", "autogroup:owner", "tag:node-exporter-ingress"]
       dst = ["tag:lmstudio-ingress"]
       ip  = ["8188", "8777"]
     },
     {
-      # Guest (outside collaborator) scoped by user identity, not a device
-      # tag: a tag only restricts the one device it is applied to, and any
-      # further device the same user signs in would be a plain tailnet
-      # member. That is also why the member-scoped grants above name
+      # Guest is every tailnet member, scoped by user identity and not a
+      # device tag: a tag only restricts the one device it is applied to,
+      # and any further device the same user signs in would be a plain
+      # tailnet member. That is also why the admin-scoped grants above name
       # autogroup:admin/autogroup:owner instead of autogroup:member - an
       # invited guest IS a member, and policy has no deny rules.
       # This grant: homelab's split-DNS resolver, without which
-      # from-the-lamp.work does not resolve for the guest at all.
-      src = ["gasdavaj@gmail.com"]
+      # from-the-lamp.work does not resolve for a member at all.
+      src = ["autogroup:member"]
       dst = ["172.27.80.94"]
       ip  = ["udp:53", "tcp:53"]
     },
@@ -360,9 +360,15 @@ inputs = {
       # istio-gateway-guest's ClusterIP (apps/the-lamp/platform/istio-system)
       # - a dedicated gateway carrying only play, play-dev and oauth2-game,
       # so this grant gives no network path to the hosts on
-      # istio-gateway-internal (172.27.173.155).
-      src = ["gasdavaj@gmail.com"]
+      # istio-gateway-admin (172.27.173.157) or istio-gateway-home
+      # (172.27.173.158).
+      src = ["autogroup:member"]
       dst = ["172.27.173.156"]
+      ip  = ["tcp:80", "tcp:443"]
+    },
+    {
+      src = ["innzvereva@gmail.com"]
+      dst = ["172.27.173.158"]
       ip  = ["tcp:80", "tcp:443"]
     },
   ]
