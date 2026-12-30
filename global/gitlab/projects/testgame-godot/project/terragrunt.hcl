@@ -20,4 +20,7 @@ inputs = {
   name             = "testgame-godot"
   description      = "Test Godot game - from-the-lamp"
   visibility_level = "private"
+
+  ci_config_path                        = ".gitlab-ci.yml@from-the-lamp/game/testgame-godot:main"
+  only_allow_merge_if_pipeline_succeeds = true
 }
