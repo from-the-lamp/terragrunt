@@ -19,7 +19,7 @@ inputs = {
   group              = "from-the-lamp"
   project            = dependency.project.outputs.path_with_namespace
   bot_name           = "kelos-bot-testgame-godot"
-  token_scopes       = ["write_repository", "read_registry"]
+  token_scopes       = ["write_repository", "read_registry", "read_api"]
   rotate_before_days = 3
   expiration_days    = 10
 }
