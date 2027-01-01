@@ -8,7 +8,7 @@ include "common" {
 
 inputs = {
   key_alias         = "kelos-game-review"
-  models            = ["gpt-5.6-terra"]
+  models            = ["gpt-6.2-sol"]
   vault_secret_path = "litellm"
   vault_property    = "kelos_game_review_api_key"
   max_budget        = 20
