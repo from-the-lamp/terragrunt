@@ -10,7 +10,7 @@ inputs = {
   key_alias         = "image-gen"
   vault_secret_path = "litellm"
   vault_property    = "image_gen_api_key"
-  models            = ["gpt-image-2", "gpt-5.6-terra"]
+  models            = ["gpt-image-2", "gpt-5.6-luna"]
   max_budget        = 10
   budget_duration   = "30d"
 }
